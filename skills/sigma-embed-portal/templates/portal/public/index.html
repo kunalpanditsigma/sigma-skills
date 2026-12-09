@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Analytics Hub</title>
+  <!-- Optional demo sign-in gate. Delete this line (and login.html) to land straight on the portal. -->
+  <script>try { if (sessionStorage.getItem('portal_signed_in') !== 'true') location.replace('login.html' + location.search); } catch (e) {}</script>
+  <link rel="icon" type="image/png" href="images/favicon.png">
+  <!-- EDIT: the client's web font, or delete for the system stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/portal.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#"><img src="images/logo.png" alt="" onerror="this.remove()"><span class="brand-name" id="brandName"></span></a>
+    <span class="brand-div"></span>
+    <span class="brand-app" id="brandApp"></span>
+    <div class="top-spacer"></div>
+    <div class="acct" id="acct">
+      <button class="acct-btn" id="acctBtn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="acct-av" id="acctAv"></span>
+        <span class="acct-txt"><span class="acct-cap">Viewing as</span><span class="acct-name" id="acctName"></span></span>
+        <svg class="acct-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="acct-menu" id="acctMenu" role="listbox" aria-label="Switch user">
+        <div class="acct-menu-h">Switch user</div>
+        <div id="acctList"></div>
+        <div class="acct-foot">
+          <div class="acct-rls" id="acctRls"></div>
+          <button class="acct-out" id="signOut">Sign out</button>
+        </div>
+      </div>
+    </div>
+    <button id="jwtBtn" class="jwt-btn" title="Inspect the signed embed URL and its JWT claims">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 21 2"/><path d="m16 7 3 3"/><path d="m19 4 2 2"/></svg>
+      <span>JWT</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="side-label" id="sideLabel">Analytics</div>
+      <nav id="nav"></nav>
+      <div class="side-who">
+        <div class="side-label">Signed in</div>
+        <div class="side-who-name" id="sideName">—</div>
+        <div class="side-who-role" id="sideRole"></div>
+      </div>
+      <div class="side-demo">Demo portal</div>
+    </aside>
+
+    <main class="main">
+      <div id="loadingState" class="state"><div class="spinner"></div><p>Loading…</p></div>
+      <div id="errorState" class="state" hidden>
+        <p id="errorMessage">Unable to load the dashboard.</p>
+        <button class="btn" id="retry">Try again</button>
+      </div>
+      <iframe id="sigmaEmbed" title="Embedded analytics" allow="clipboard-write; fullscreen" hidden></iframe>
+    </main>
+  </div>
+
+  <!-- JWT inspector: a slide-in drawer showing what the server signed -->
+  <div id="jwtModal" class="jd" aria-hidden="true">
+    <div class="jd-scrim" data-close></div>
+    <aside class="jd-panel" role="dialog" aria-modal="true" aria-labelledby="jdTitle">
+      <header class="jd-head">
+        <div class="jd-head-top">
+          <div class="jd-titles"><div class="jd-eyebrow">Secure embed session</div><h2 id="jdTitle">JWT inspector</h2></div>
+          <button class="jd-close" data-close aria-label="Close">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+        <div class="jd-who"><div class="jd-who-name" id="mPersona">—</div><div class="jd-who-sub"><span id="mRole"></span> · <span id="mView"></span></div></div>
+      </header>
+      <nav class="jd-tabs" role="tablist">
+        <button class="jd-tab active" data-tab="claims" role="tab">Claims</button>
+        <button class="jd-tab" data-tab="token" role="tab">Token</button>
+        <button class="jd-tab" data-tab="url" role="tab">Embed URL</button>
+      </nav>
+      <div class="jd-body">
+        <section class="jd-pane active" data-pane="claims" id="paneClaims"></section>
+        <section class="jd-pane" data-pane="token">
+          <p class="jd-note">A JWT is three Base64URL segments joined by dots. Only the signature needs the secret, and the secret stays on the server.</p>
+          <div class="jd-strip" id="tokStrip"></div>
+          <div id="tokParts"></div>
+        </section>
+        <section class="jd-pane" data-pane="url">
+          <p class="jd-note">The portal asks its server for a freshly signed URL on every load. Each token works once, so <em>Open in new tab</em> signs another.</p>
+          <div class="jd-url" id="urlParts"></div>
+          <div class="jd-actions">
+            <button class="jd-btn" id="copyUrl"><span>Copy URL</span></button>
+            <button class="jd-btn ghost" id="openUrl"><span>Open in new tab</span></button>
+          </div>
+        </section>
+      </div>
+      <footer class="jd-foot">
+        <span class="jd-secret">Embed secret never leaves the server</span>
+        <button class="jd-btn ghost sm" id="resign"><span>Re-sign &amp; reload</span></button>
+      </footer>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

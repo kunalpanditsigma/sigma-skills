@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.4.0 - 2026-12-09
+
+Adds `sigma-embed-portal`.
+
+### Added
+- **`sigma-embed-portal`** - Workflow, rules and a tested template for a branded host-app portal that embeds Sigma workbooks and reports. Includes a dependency-free Netlify signing function with personas, views and account-type gating in one config file; a front end with a persona switcher, sidebar navigation, a JWT inspector and a demo sign-in that collects no credentials; references for JWT claims and URL parameters, user-attribute row-level security in SQL, teams and grants, and deploy/QA; and scripts for local preview, pushing env vars, and headless screenshots. Drawn from six portals built in October and November 2026.
+
+### Changed
+- **`sigma-workbook-field-notes`** - The embedding notes now point to `sigma-embed-portal` for the full recipe.
+
 ## v0.3.0 - 2026-11-10
 
 Adds `sigma-plugins`.

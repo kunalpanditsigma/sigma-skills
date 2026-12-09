@@ -45,6 +45,9 @@ endpoints above and compile checks only, and ask before any export.
 
 ## Embedding
 
+For a full host-app portal (signing function, personas, RLS, JWT inspector,
+Netlify deploy) use the `sigma-embed-portal` skill. The short version:
+
 - Edit / Explore tools only appear for a WORKBOOK-level embed URL with
   `:menu_position=top`. Open on a page with `:nodeId=<pageId>`; page-level
   `/page/<id>` URLs hide the tools.

@@ -1,6 +1,6 @@
 # Sigma report and workbook skills
 
-Agent skills for [Sigma Computing](https://sigmacomputing.com): pixel-perfect, print-quality reports built from code, field-tested rules for building workbooks and data apps through the REST API, and a recipe for custom plugins. The same skill content runs in **Claude Code**, **Cursor**, **OpenAI Codex**, and **Snowflake Cortex Code**.
+Agent skills for [Sigma Computing](https://sigmacomputing.com): pixel-perfect, print-quality reports built from code, field-tested rules for building workbooks and data apps through the REST API, a recipe for custom plugins, and a template for branded embed portals with server-signed JWTs. The same skill content runs in **Claude Code**, **Cursor**, **OpenAI Codex**, and **Snowflake Cortex Code**.
 
 This repository follows the layout of [`sigmacomputing/sigma-agent-skills`](https://github.com/sigmacomputing/sigma-agent-skills). To see what shipped in each release, see [`CHANGELOG.md`](./CHANGELOG.md).
 
@@ -44,10 +44,11 @@ Agents activate these automatically based on the user's request.
 | **sigma-pixel-perfect-report** | Build a pixel-perfect, print-quality Sigma report (PDF) from code, styled after a chosen annual-report design: pick from a gallery of 456 annual reports, measure your own PDF or brand spec, or let the agent choose. |
 | **sigma-workbook-field-notes** | Field-tested rules and API gotchas for building and editing Sigma workbooks from code: spec shapes that verify but render wrong, formulas and sources, input tables and write-back actions, forms, agents, plugins, embedding, and QA without warehouse reads. Use alongside the `sigma-workbooks` skill in [`sigmacomputing/sigma-agent-skills`](https://github.com/sigmacomputing/sigma-agent-skills). |
 | **sigma-plugins** | Design, build, host, register and wire custom Sigma plugins (maps, Sankeys, percentile bars, heat maps, canvas scenes) with the `@sigmacomputing/plugin` SDK. Includes a tested starter template, a local test harness, and a catalogue of plugin patterns. |
+| **sigma-embed-portal** | Build and deploy a branded host-app portal that embeds Sigma with a server-signed JWT: personas that switch row-level security and account type, sidebar navigation to workbook pages and reports, a JWT inspector, and a demo sign-in. Netlify hosting with one dependency-free signing function. |
 
 ## Requirements
 
-- Python 3 (the scripts use the standard library only).
+- Python 3 (the scripts use the standard library only). Node 18+ for the embed portal's local preview and screenshot scripts, and a free Netlify account to host portals.
 - Sigma API client credentials in an env file, one file per org. Point `SIGMA_ENV_FILE` at it (default `~/.sigma-portals/staging.env`):
 
   ```
