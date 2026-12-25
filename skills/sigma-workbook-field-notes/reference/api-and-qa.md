@@ -4,9 +4,9 @@
 
 | Need | Call |
 |---|---|
-| Create | `POST /v2/workbooks/spec` (top-level `folderId` required) |
-| Update | `PUT /v2/workbooks/{id}/spec` |
-| Read back | `GET /v2/workbooks/{id}/spec` with `Accept: application/json` |
+| Create | `POST /v2/workbooks` `{name, folderId, contents}` (add `dryRun: true` to validate only) |
+| Update | `PUT /v2/workbooks/{id}/contents` `{contents, documentVersion}` |
+| Read back | `GET /v2/workbooks/{id}?includeContents=true` (`contents`, `documentVersion`) |
 | Compile one element, no warehouse read | `GET /v2/workbooks/{id}/elements/{eid}/query` |
 | Export element CSV / page PNG | `POST /v2/workbooks/{id}/export {elementId or pageId, format}` → poll `GET /v2/query/{queryId}/download` (204 or empty until ready) |
 | Test control-driven tables | add `"parameters": {"<controlId>": value}` to the export body |

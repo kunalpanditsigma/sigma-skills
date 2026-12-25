@@ -1,7 +1,7 @@
 {
   "name": "sigma-skills",
-  "version": "0.4.0",
-  "description": "Sigma Computing agent skills for pixel-perfect reports, field-tested workbook building, custom plugins, and branded embed portals. Works in Claude Code, Cursor, OpenAI Codex, and Snowflake Cortex Code.",
+  "version": "0.5.0",
+  "description": "Sigma Computing agent skills for end-to-end demo builds, pixel-perfect reports, field-tested workbook building, custom plugins, and branded embed portals. Works in Claude Code, Cursor, OpenAI Codex, and Snowflake Cortex Code.",
   "author": {
     "name": "Kunal Pandit"
   },

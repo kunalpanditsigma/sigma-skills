@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## v0.5.0 - 2026-12-24
+
+Adds `new-demo` and moves every skill to Sigma's current workbook and report endpoints.
+
+### Added
+- **`new-demo`** - Workflow and Python kit for building a customer demo from a customer name: pulls call transcripts from a warehouse copy of Gong, stops once for approval of the brief, scaffolds a working starter, freezes generated data as small inline tables with rolling dates, lints the spec offline, publishes without overwriting edits made in the UI, then compile-checks, times and screenshots the result.
+- **`sigma-plugins`** - `templates/plugin/cdp.mjs` for checking animations in real time, plus patterns for hover animation and for placing a native element inside a plugin's layout.
+
+### Changed
+- **`sigma-pixel-perfect-report`** - Uses `POST /v2/reports` and `PUT /v2/reports/{id}/contents`, falling back to the retired `/spec` routes. Charts should be native elements rather than bars built from text. New notes on scatter and line charts, empty rates, conditional formats and passing control values by URL.
+- **`sigma-workbook-field-notes`** - Current workbook endpoints, the input table house style, and new notes on audit logs, action guards, multi-select writes, agents (including Cortex Agents as tools), data models, Lookup and filters.
+- **`sigma-embed-portal`** - Row-level security examples use `{{system::CurrentUserAttributeText::attr}}`, since some orgs now reject `{{#raw}}`.
+
 ## v0.4.0 - 2026-12-09
 
 Adds `sigma-embed-portal`.

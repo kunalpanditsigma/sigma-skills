@@ -2,8 +2,8 @@
 name: sigma-workbook-field-notes
 description: >-
   Field-tested rules, house defaults and API gotchas for building or editing
-  Sigma workbooks, data apps and plugins from code (POST/PUT
-  /v2/workbooks/spec). Use alongside sigma-workbooks whenever you create or
+  Sigma workbooks, data apps and plugins from code (POST /v2/workbooks,
+  PUT /v2/workbooks/{id}/contents). Use alongside sigma-workbooks whenever you create or
   change a workbook spec: dashboards, branded demos, input tables and
   write-back apps, forms, modals and drawers, agents, plugins, embeds,
   data-model sources, Rollup/Lookup formulas, or when a spec verifies but
@@ -24,8 +24,8 @@ then fix this file.
 ## House defaults (apply without being asked)
 
 1. **Read the live spec before changing an existing workbook.** People edit in
-   the UI between turns. `GET /v2/workbooks/{id}/spec` with
-   `Accept: application/json`, diff it against your local spec, and patch the
+   the UI between turns. `GET /v2/workbooks/{id}?includeContents=true`
+   (`contents`), diff it against your local spec, and patch the
    live spec rather than re-PUTting generator output. Only hex case, re-wrapped
    `**`, auto-named passthrough columns, `order` and verbatim defaults are safe
    to call normalisation. Name every other difference back to the user as a
@@ -54,21 +54,42 @@ then fix this file.
 5. **Controls hide nulls**: `"nullValues": "hidden"` on every list control
    (workbooks and reports), so pickers have no "null" option. Text controls
    drop the key; that's fine.
-6. **Calm, light design**: white or pale canvas, white cards with thin borders,
+6. **Input tables wear the house card style** (house default
+   since 2026-12-10): a white rounded card with a title and a colour key, the
+   table's own title and summary bar hidden, white header and cells with muted
+   header text, sorted rows, the accent's lightest tint on editable columns, and
+   amber on cells the user has changed. Recipe: `reference/data-apps.md`,
+   "Input table house style".
+7. **Calm, light design**: white or pale canvas, white cards with thin borders,
    the brand primary desaturated for large fills (exact brand hex only for the
    logo and small accents), horizontal bars instead of rotated labels. No
    full-width dark gradient bands or electric primaries.
-7. **Ship a working version first**, then optimise. Don't run long probe loops
+8. **Ship a working version first**, then optimise. Don't run long probe loops
    before the user sees something.
-8. **Say plainly what kind of change you made**: formula-only, new custom SQL,
+9. **Say plainly what kind of change you made**: formula-only, new custom SQL,
    or data-model change. Users ask.
-9. **Agents never name internals** (data-model names, schemas, table names) in
+10. **Agents never name internals** (data-model names, schemas, table names) in
    replies; plain business terms only.
+11. **Sidebar navigation never scrolls**: give the `navigation` element in a
+   sidebar panel about 2.5 grid rows per visible page plus 1–2 spare (3 pages →
+   8 rows), and resize it whenever a page is added.
+
+## API moved (AWS prod, 2026-12-14)
+
+The `/v2/workbooks/spec*` routes were a private beta and are retired on some orgs: every call returns 404
+"An error has occurred. Please try again later (incident-id=…)". Current endpoints:
+read `GET /v2/workbooks/{id}?includeContents=true` (`contents`), validate `POST /v2/workbooks` with
+`{dryRun: true, name, folderId, contents}`, create `POST /v2/workbooks` `{name, folderId, contents}`, update
+`PUT /v2/workbooks/{id}/contents` `{contents}` (full replace). `contents` = the old `document`. Features the format
+can't express are dropped on read, so a PUT wipes them: e.g. a list control's UI Custom sort (spec `sort` only takes
+`{by: value|count, direction}`). New data-model columns auto-appear as visible columns in workbook tables sourced
+from that element. Data model `/v2/dataModels/{id}/spec` still worked.
 
 ## Workflow
 
+0. New demo? Start from the `new-demo` skill: its kit applies these house rules in code and lints for them.
 1. Keep a generator (`build.py`) that assembles the spec; keep IDs stable.
-2. `POST /v2/workbooks/spec/verify` (cheap, but lenient).
+2. `POST /v2/workbooks` with `dryRun: true` (cheap, but lenient).
 3. PUT, then **compile-check every element without running it**:
    `GET /v2/workbooks/{id}/elements/{elementId}/query` returns the compiled SQL;
    errors show up as `'...'::text` literals or a top-level `error`. Zero
@@ -104,6 +125,11 @@ then fix this file.
 10. **Very large specs time out**: about 450 controls or 250 text elements on a
     page made verify/PUT exceed the gateway timeout (and the save did not
     apply). Split pages or workbooks; native forms are cheap.
+11. **A bare 500 `service_error` on verify: bisect by element kind and page.**
+    On staging (2026-12-03) every spec with a `tabbed-container`, even a minimal
+    one, returned 500 on both verify and create. Keep a flag-guarded fallback
+    that stacks the tab sections under headings, so the build can still ship.
+    It was fixed within hours; re-probe before telling the user it is still broken.
 
 ## Reference
 

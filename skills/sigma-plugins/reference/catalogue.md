@@ -34,3 +34,7 @@ branding. Every one is a single `index.html` on React UMD + the SDK.
 
 Before building, offer three or four options like these, each in one line, and
 let the client pick.
+
+## Pattern: hover-to-animate (route map, 2026-12-21)
+
+Hovering a route on a static d3 map makes it "live": a glow copy of the path, a moving glyph placed with `getPointAtLength` and rotated along the tangent, and a wake drawn as a `stroke-dasharray` window that trails the glyph. It loops on rAF only while hovered and is cancelled on leave or re-render, so exports and screenshots never see a running animation (rule 5). Read the zoom `k` on every frame so sizes stay right mid-zoom. For headless tests, give `startLive` a fixed `t` that draws one frame (hash `#sail=<route>@0.35`), and redraw that frame on zoom.

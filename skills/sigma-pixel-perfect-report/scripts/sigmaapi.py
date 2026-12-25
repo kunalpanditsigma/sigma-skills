@@ -155,23 +155,48 @@ def call(method, path, body=None, accept="application/json", retry_auth=True):
 # ---------------------------------------------------------------- workbooks
 
 
+# The old /v2/workbooks/spec* and /v2/reports/spec* routes were a retired beta (404 on staging).
+
+
+def _create(kind, spec, dry=False):
+    body = {"name": spec["name"], "folderId": spec["folderId"], "contents": spec["document"]}
+    if dry:
+        body["dryRun"] = True
+    return call("POST", "/v2/%s" % kind, body)
+
+
+def _update(kind, doc_id, spec):
+    version = _get(kind, doc_id).get("documentVersion")
+    return call("PUT", "/v2/%s/%s/contents" % (kind, doc_id),
+                {"contents": spec["document"], "documentVersion": version})
+
+
+def _get(kind, doc_id):
+    """`contents` in the reply is what the old spec called `document`."""
+    return call("GET", "/v2/%s/%s?includeContents=true" % (kind, doc_id))
+
+
 def verify_workbook(spec):
-    return call("POST", "/v2/workbooks/spec/verify", spec)
+    return _create("workbooks", spec, dry=True)
 
 
 def create_workbook(spec):
-    return call("POST", "/v2/workbooks/spec", spec)
+    return _create("workbooks", spec)
 
 
 def update_workbook(workbook_id, spec):
-    return call("PUT", "/v2/workbooks/%s/spec" % workbook_id, spec)
+    return _update("workbooks", workbook_id, spec)
 
 
 def get_workbook(workbook_id):
-    return call("GET", "/v2/workbooks/%s/spec" % workbook_id)
+    return _get("workbooks", workbook_id)
 
 
 # ------------------------------------------------------------------ reports
+
+
+# create_report / update_report stay on the old beta route on purpose: reportkit tries the
+# current route first and calls these only for orgs that still serve the beta.
 
 
 def create_report(spec):
@@ -183,7 +208,7 @@ def update_report(report_id, spec):
 
 
 def get_report(report_id):
-    return call("GET", "/v2/reports/%s/spec" % report_id)
+    return _get("reports", report_id)
 
 
 # ------------------------------------------------------------------ plugins
