@@ -177,6 +177,26 @@ source. The element shape is the workbook chart's (`kind`, `source`, `columns`,
   category; use `"stacked"`.
 - Vertical bars rotate even short labels; horizontal bars read better and give
   diverging negatives.
+- **`scatter-chart` and `line-chart` render in reports** (AWS prod, 2026-12-10). Axis domain is ignored, so pin a
+  scale with two corner rows in a category coloured the page colour (e.g. `"Zz"` → `#FFFFFF`). Rows with NULL x/y still take a
+  colour slot without drawing, so add one NULL "anchor" row per category to keep colours fixed whatever values are present;
+  don't filter those anchors out (a filter like `IsNotNull(x)` shifts every colour).
+- **Empty rates print the word "null"** (`Sum(x)/Sum(y)` with y = 0, e.g. a win rate with no deals). Fix: hide the numeric
+  column as `<name> v`, show `If(IsNull([<name> v]), "–", Concat(Text(Int(Round(100 * [<name> v], 0))), "%"))`, point the
+  conditional-format formulas at `[<name> v]`, and right-align the text column with column `style.align: "right"`
+  (round-trips and renders; `textAlign` is dropped). (AWS prod, 2026-12-10)
+- **Table `conditionalFormats` work in reports** (same shape as workbooks, `condition: "formula"`, style `backgroundColor` +
+  `color`) and print in the PDF. Per-table `textStyles` fontSize 10 fits ~10% more columns than 11.
+- **Never use a control value that contains a comma** (e.g. "Aug 21, 2026 · North @ South") if it will be passed in a URL: a comma
+  separates multi-values, so the report filtered to nothing and showed null everywhere. Filter on a comma-free key
+  (`2026-08-21 North @ South`). Export `parameters` don't split on commas, so exports won't reveal this. (AWS prod, 2026-12-10)
+- Report URLs take control values like workbooks: `.../report/<slug>?Account=<urlencoded>&Rank=3` (control ids). Spark
+  `url_encode` gives `+` for spaces; `replace(..., '+', '%20')`. BUT a workbook text link whose href holds `{{formula}}`
+  is NOT interpolated: the URL carries the literal `{{...}}` and the report filters to nothing (all null). To hand live
+  workbook values to a report, use a button: `set-control-value` on hidden workbook text controls whose controlIds equal
+  the report's, then `export` with `source: {type: external-report, documentId}` and
+  `controlValues: {"<id>": {"type": "control", "control": "<id>"}}` (keys must be workbook controls; formula values are
+  rejected as "unknown control" when no such workbook control exists). (AWS prod, 2026-12-10)
 - Workbook layout XML (used by `warehouse.py`) requires `gridColumn`/`gridRow`;
   only REPORT layouts take absolute x/y.
 

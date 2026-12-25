@@ -35,13 +35,12 @@ Wrap every custom-SQL source that holds scoped rows:
 SELECT * FROM (
   -- original query
 ) src
-WHERE '{{#raw system::CurrentUserAttributeText::portal_scope}}' = 'ALL'
-   OR src.REGION  = '{{#raw system::CurrentUserAttributeText::portal_scope}}'
-   OR src.ACCOUNT = '{{#raw system::CurrentUserAttributeText::portal_scope}}'
+WHERE {{system::CurrentUserAttributeText::portal_scope}} = 'ALL'
+   OR src.REGION  = {{system::CurrentUserAttributeText::portal_scope}}
+   OR src.ACCOUNT = {{system::CurrentUserAttributeText::portal_scope}}
 ```
 
-- Quote the `{{#raw}}` token. It's substituted before the query runs, so the
-  warehouse only ever sees one tenant's rows.
+- Don't use `{{#raw ...}}`: since Dec 2026 some orgs (Azure prod) reject it with "unsupported #raw syntax. Use #identifier or #formula" and every element on the source errors. The plain `{{system::CurrentUserAttributeText::attr}}` token renders as an already-quoted SQL string literal, so don't wrap it in quotes.
 - `OR` across levels (region or account) lets one attribute serve every
   persona.
 - Everything downstream inherits it: child tables, charts, KPIs, exports, the

@@ -41,7 +41,7 @@
   into the SQL.
 - A Lookup into a FILTERED table built on an input table was very slow (70 s);
   a Lookup straight into the input table on a composite-key column took ~7 s.
-- On RLS-wrapped (`{{#raw}}`) SQL sources, Rollup from a child to other sources
+- On RLS-wrapped (user-attribute) SQL sources, Rollup from a child to other sources
   has returned null for every row; compute those scorecards in SQL.
 
 ## Functions: what exists
@@ -71,6 +71,8 @@
   cap at 1 MB; `AVG(...) FILTER (WHERE ...)` is rejected; `GET(array, idx)`
   returns NULL for a FLOAT index (cast `::INT`); `ON` as an alias is reserved.
 - BigQuery: `NEW` and `RANGE` are reserved aliases.
+- Databricks: `''` inside a string literal is NOT an escaped quote (adjacent literals concatenate:
+  `'Christie''s'` → `Christies`); escape with a backslash or use ’.
 - Databricks: `element_at(array(...), NULL)` surfaces as "Received invalid UTF-8
   data from your warehouse"; guard with `CASE WHEN idx IS NULL`.
 - Some service accounts can't read every schema; compile checks don't catch
@@ -80,6 +82,8 @@
   rule-based `{{ }}` narrative ready as a fallback.
 
 ## Performance
+
+- **Don't ship synthetic data as inline `VALUES` SQL past a few hundred rows.** Sigma inlines a source's full SQL into every dependent element's query. On one build (2026-12-21), 4.6k rows as 0.8 MB of VALUES made each query about 100 KB (4.2 MB per full load), and the workbook crawled while Snowflake compiled literals. Load the same SQL once with `CREATE TABLE … AS <sql>` into a demo schema, grant the connection's role USAGE + SELECT, and make the source `SELECT * FROM <table>`. Column names stay the same, so no formula changes; queries dropped to about 2.6 KB. (The `new-demo` kit freezes generated SQL as inline rows: fine at several hundred rows, where 730 added 0–2 s. Use a table above that.)
 
 - Generator SQL that uses `CURRENT_DATE` is never cached (~27 s per query). For
   demos, bake to static data with offsets from `CURRENT_DATE`, each derived table
@@ -101,12 +105,54 @@
 ## Row-level security
 
 - Wrap each SQL source:
-  `SELECT * FROM (<sql>) WHERE '{{#raw system::CurrentUserAttributeText::attr}}' = 'ALL' OR COL = '{{#raw system::CurrentUserAttributeText::attr}}'`.
+  `SELECT * FROM (<sql>) WHERE {{system::CurrentUserAttributeText::attr}} = 'ALL' OR COL = {{system::CurrentUserAttributeText::attr}}` (the token renders as a quoted literal; `{{#raw}}` is rejected on some orgs since Dec 2026).
   Give the attribute a default of `ALL` so editors see everything. RLS in SQL
   keeps drill-down working (a filter-column approach broke it).
 - `CurrentUserAttributeText(...)` in a text formula with no table reference can
   render "null"; derive labels from the RLS'd source instead.
 - Agent answers respect RLS in embeds.
+- A new attribute can still fail verify with "User attribute `x` not found" for SQL
+  text verified before the attribute existed: the result is cached per exact
+  statement. Change the text (add a `/* comment */`) to clear it.
 - User attribute API: `POST /v2/user-attributes {name, description,
   defaultValue: {type: "string", val}}`; assign with
   `POST /v2/user-attributes/{id}/users {assignments: [{userId, value}]}`.
+
+- Snowflake: `LATERAL (SELECT ... FROM TABLE(GENERATOR(...)))` inside a Sigma SQL source fails with
+  "Unsupported subquery type cannot be evaluated"; use a plain `CROSS JOIN` to the generator. Packing
+  thousands of entities as fixed-width base-36 records in a few string literals (SUBSTR + POSITION decode) and
+  regenerating monthly rows with HASH-based noise keeps a 55k-row synthetic source under ~150 KB of SQL.
+
+## Cross-connection maths in text (Azure prod, 2026-11-21)
+
+- A text `{{ }}` formula CAN mix two connections (e.g. Snowflake data-model table + an input table on the Sample Database), but only against PLAIN tables. It renders a red `N/A` when either side is a derived table: a `Lookup` into an input-table child, or a workbook table that itself does a cross-table `Lookup`/filters (even `Count(a) + Count(b)` fails). Works: `SumIf`/`Count` on the input table or a child with only same-connection Rollups, mixed with a data-model table that has only plain columns.
+- "Latest row per key" for such text: put `Is Latest = Coalesce([Set At] = Rollup(Max([IT/Set At]), [Key], <IT key expr>), False)` on the input-table child and read `SumIf([Log/Value], [Log/Key] = k and [Log/Is Latest])`.
+
+- Line breaks in a text element's `{{formula}}`: `<br>` is not allowed inline HTML and a raw newline inside a `<span>` fails verify; use a `\n` escape inside the formula string, e.g. `ListAgg([T/Email], "\n")` renders one per line (2026-12-04).
+
+- **`Text()` of a decimal keeps trailing zeros** (`Text([Pct])` → "5.000000",
+  `Text(Round(x, 1))` → "7.300"). For whole numbers use `Text(Int(Round(x, 0)))`. For
+  one decimal without a trailing ".0":
+  `If(x < 0, "-", "") & If(Mod(Int(Round(Abs(x) * 10, 0)), 10) = 0, Text(Int(Round(Abs(x), 0))), Text(Int(Abs(x))) & "." & Text(Mod(Int(Round(Abs(x) * 10, 0)), 10)))`
+  (tested: 7 → "7", 7.25 → "7.3", -2.5 → "-2.5", 7.96 → "8").
+
+## Data models from code and Lookup gotchas (AWS prod, 2026-12-13)
+
+- Create a data model with `POST /v2/dataModels/spec` body `{name, folderId, schemaVersion: 1, pages: [{id, name, elements}]}`
+  (returns `dataModelId`); update with `PUT /v2/dataModels/{id}/spec`. Elements take `name`, `description`, `filters`, and
+  Lookup / Rollup to each other by name, like workbook tables. Workbook and report tables read them with
+  `{"kind": "data-model", "dataModelId", "elementId"}` and `[<DM element name>/<Column>]`.
+- **`Lookup` returns blank when the key matches several rows with different values** (compiled SQL keeps a value only if all
+  matches agree). Use `Rollup(Count(...)) > 0` for "has any", and Lookup only on unique keys. Multi-key Lookup and Rollup
+  work: `Lookup([T/x], [k1], [T/k1], [k2], [T/k2])`.
+- Warehouse-table filters: a `kind: "range"` filter is rejected as "Invalid kind: table"; use a boolean Keep column +
+  list exclude [False]. Columns are `[<table>/<Title Case>]`, e.g. `[orders/Order Id]`.
+- `Rank([id])` in a child table with a keep filter ranks only the filtered rows (e.g. order number per customer); a report
+  element filtered by controls behaves the same.
+- No number-format function: build fixed-decimal text with Round/Int/Mod and pad with `Right(Concat("000", Text(...)), d)`.
+- A union's source elements need every matched column; give a constants element typed nulls (`Text(Null)`, `Number(Null)`,
+  `Date(Null)`) and reference `[Union of N Sources/<col>]`.
+
+- Text concatenation with a number column (`[Model Year] & " " & [Make]`) worked in CSV export but errored in the page PNG
+  render ("Reference to errored column"), and every child column that referenced it errored too. Wrap numbers in `Text()`. (staging, 2026-12-17)
+- In text bodies, `**LABEL  **` (bold with trailing spaces inside the markers) renders the asterisks literally; put spaces outside: `**LABEL**  `.

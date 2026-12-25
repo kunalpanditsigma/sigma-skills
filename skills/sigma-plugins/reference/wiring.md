@@ -43,6 +43,11 @@ next to the build; `GET /v2/plugins` may not list a just-created plugin. A 401 o
   example `source` and `selected`) and bind each column with its own
   `"source": "<name>"`. Useful for a detail row (selected team, chosen site)
   alongside the main data.
+- Plugin click → workbook control (`type: "variable"` + `client.config.setVariable`) did NOT work on staging
+  (2026-11-10): every click raised "Control variable name: <configId> not found", with the binding set
+  via the spec (`{"kind": "control", "controlId": ...}` or a plain id string) AND re-picked in the UI
+  editor (which saves the same object form). Don't promise "click the plugin to filter the page"; keep
+  drill-down inside the plugin (detail panel, zoom) and filter with ordinary controls.
 - Place it inside a card container like any other element:
   `<Container elementId="ov-mapbox" ...><Element elementId="ov-map" gridColumn="1 / 25" gridRow="1 / 25"/></Container>`.
   Give maps and scenes 24+ grid rows.
@@ -66,3 +71,12 @@ next to the build; `GET /v2/plugins` may not list a just-created plugin. A 401 o
   the spec with the new config keys (read the live spec first).
 - Keep the plugin source in the build folder (`plugin/index.html`) and the
   deploy copy separate.
+
+## A native element "inside" a plugin (2026-12-10)
+
+A plugin can't host a Sigma element. To put an input table in the middle of a plugin's layout, register the same
+site twice with query strings (`?view=x` for the upper half, `?view=x&part=bottom` for the lower half), bind both to
+the same sources, and stack plugin, card, plugin on the page. Keep shared state (scenario, region) in step with
+`localStorage` plus the `storage` event: both iframes have the same origin, so a change in one re-renders the other.
+In split mode, drop the plugin's horizontal padding and hide the lower half's header so its cards line up with
+the Sigma card between them. Staging grid rows are about 24px at 1600px wide; size each half to its content.

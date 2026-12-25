@@ -742,7 +742,7 @@ class Report:
     def document(self):
         theme = {"colors": {"text": self.ink, "highlight": self.highlight,
                             "darkMode": "hidden"},
-                 "colorOverrides": [{"name": "backgroundCanvas",
+                 "colorOverrides": [{"name": "baseCanvasSurface",
                                      "color": self.canvas}],
                  "space": {"unit": "small", "showElementPadding": "hidden"}}
         if self.categorical:
@@ -770,16 +770,44 @@ class Report:
         return bad
 
     # ---- API
+    # The /v2/reports/spec* routes were a private beta and are retired on some orgs (staging, 2026-12-16: 404/500
+    # "An error has occurred"). Current routes: POST /v2/reports {dryRun, name, folderId, contents} to validate or
+    # create, PUT /v2/reports/{id}/contents {contents, documentVersion} to update. Each call tries the new route
+    # first and falls back to /spec for orgs that still only serve the beta.
+    def _new(self, dry):
+        sp = self.spec()
+        return S.call("POST", "/v2/reports", {"dryRun": dry, "name": sp["name"], "folderId": sp["folderId"], "contents": sp["document"]})
+
     def verify(self):
-        S.call("POST", "/v2/reports/spec/verify", self.spec())
+        try:
+            self._new(True)
+        except S.SigmaError as exc:
+            if exc.status not in (404, 405):
+                raise
+            S.call("POST", "/v2/reports/spec/verify", self.spec())
         return True
 
     def create(self):
         S.require("SIGMA_FOLDER_ID", self.folder_id)
-        return S.create_report(self.spec()).get("reportId")
+        try:
+            j = self._new(False)
+        except S.SigmaError as exc:
+            if exc.status not in (404, 405):
+                raise
+            j = S.create_report(self.spec())
+        if j.get("url"):
+            print("url", j["url"])
+        return j.get("reportId")
 
     def update(self, report_id):
-        S.update_report(report_id, self.spec())
+        try:
+            cur = S.call("GET", "/v2/reports/%s?includeContents=true" % report_id) or {}
+            S.call("PUT", "/v2/reports/%s/contents" % report_id,
+                   {"contents": self.spec()["document"], "documentVersion": cur.get("documentVersion")})
+        except S.SigmaError as exc:
+            if exc.status not in (404, 405):
+                raise
+            S.update_report(report_id, self.spec())
         return report_id
 
     def cli(self, argv=None, id_file="report_id.txt"):

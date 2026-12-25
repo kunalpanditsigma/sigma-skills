@@ -75,3 +75,8 @@ These came from repeated client feedback; treat them as defaults, not rules.
 - A closing page with a short line and the logo beats a page of takeaways.
 - Sample brand colours from the client's site CSS. If the site blocks plain
   `curl`, try the `www.` host. Soften saturated brand colours for large fills.
+
+- A report with several heavy live SQL sources can miss `rasterize.py`'s ~6-minute poll on its FIRST export
+  ("export never became ready"); the retry finished in 2 minutes once the warehouse had warmed up. Retry before
+  restructuring the sources. `sql_source` tiles 2 x 2 sources per hidden page on a 1280x720 page; a fifth overflows
+  and spills a blank page, so pass `page=r.hidden_page("pdata2", ...)` for it.

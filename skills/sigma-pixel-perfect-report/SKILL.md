@@ -1,11 +1,11 @@
 ---
 name: sigma-pixel-perfect-report
-description: Build a pixel-perfect, print-quality Sigma report (PDF) from code via POST /v2/reports/spec, styled after a chosen annual-report design. Use when the user asks for a "pixel perfect report", a print/PDF report, an annual-report-style document, a statement or shareholder letter, or wants to reproduce the look of an existing report or a design from the annual reports gallery. Also use when iterating on an existing report built this way.
+description: Build a pixel-perfect, print-quality Sigma report (PDF) from code via POST /v2/reports, styled after a chosen annual-report design. Use when the user asks for a "pixel perfect report", a print/PDF report, an annual-report-style document, a statement or shareholder letter, or wants to reproduce the look of an existing report or a design from the annual reports gallery. Also use when iterating on an existing report built this way.
 ---
 
 # Pixel-perfect Sigma reports
 
-Builds multi-page, print-quality reports with `POST /v2/reports/spec`: absolute
+Builds multi-page, print-quality reports with `POST /v2/reports`: absolute
 layout, measured palettes, real dot leaders, ruled ledger totals. Output is a PDF.
 
 **Reports-as-code may be entitlement-gated.** It has worked on every org tried
@@ -13,6 +13,11 @@ since October 2026 (staging plus AWS, GCP and Azure production orgs), but an org
 without it returns an empty 404 on `/v2/reports/spec` while
 `/v2/workbooks/spec/verify` answers normally. Probe before promising anything,
 and say so plainly if the target org lacks it.
+
+**The `/v2/reports/spec*` routes are retired on staging (2026-12-16)**, like the workbook ones: they
+return a bare "An error has occurred" (incident-id). The current routes are `POST /v2/reports`
+`{dryRun, name, folderId, contents}` (validate or create) and `PUT /v2/reports/{id}/contents`
+`{contents, documentVersion}`. `reportkit` tries these first and falls back to `/spec`.
 
 ---
 

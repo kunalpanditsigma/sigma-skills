@@ -77,7 +77,14 @@ and place the box at `right − slot_width`:
   have `(`.
 - Month labels: one `CASE` per month name, padded to a common Helvetica width.
 
-### Live bars in text
+### Charts: use native chart elements
+
+**Always draw charts as native `bar-chart` elements bound to a live source** (see
+`renderer-constraints.md` → Charts), not as text. Users have rejected text-built
+bars as "makeshift". Give the chart its own small source filtered by the
+recipient control and order categories with an explicit rank column.
+
+### Live bars in text (legacy, don't use for charts)
 
 - `REPEAT('█', n)` in SQL: each block is 0.708em. Don't use the eighth-blocks;
   they fall back to another font. For a leftward bar, emit page-coloured blocks
@@ -127,7 +134,7 @@ renders "Select control value". To render one PDF per value, see
 
 ## Row-level security
 
-Sources wrapped in a `{{#raw}}` user-attribute clause work in reports exactly as
+Sources wrapped in a `{{system::CurrentUserAttributeText::…}}` user-attribute clause (not `{{#raw}}`, which some orgs now reject) work in reports exactly as
 in workbooks. A text formula that reads `CurrentUserAttributeText(...)` with no
 table reference can render "null"; derive the label from the RLS'd source
 instead.
